@@ -128,9 +128,9 @@ test('signed-in members receive QR confirmations and use Bible reading features'
 
   async function expectDashboardEntry() {
     await expect(page.getByRole('heading', { name: 'Personal attendance' }))
-      .toBeVisible({ timeout: 3_000 });
+      .toBeVisible({ timeout: 8_000 });
     await expect(page.locator('.dashboard-loading-screen')).toHaveCount(0, {
-      timeout: 3_000,
+      timeout: 8_000,
     });
   }
 
@@ -290,9 +290,11 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Email', { exact: true }).fill('member@example.test');
   await page.getByLabel('Password', { exact: true }).fill('e2e-password');
+  const signInStartedAt = Date.now();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expectDashboardEntry();
+  expect(Date.now() - signInStartedAt).toBeGreaterThanOrEqual(4_000);
   await expect(page.getByText('Nov 16, 2026')).toBeVisible();
 
   await expect.poll(() => attendanceSocketConnected).toBe(true);

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { getRoleHomePath, useAuth } from '../../context/AuthContext';
 import { getDesignations, hasDesignation } from '../../utils/designations';
 import DashboardLoadingScreen from '../shared/DashboardLoadingScreen';
 
 const DASHBOARD_TRANSITION_DURATION_MS = 600;
+const DASHBOARD_LOADING_MIN_DURATION_MS = 4000;
 
 const roleNavigation = {
   pastor: [{ to: '/pastor', label: 'Pastor dashboard' }],
@@ -21,18 +22,32 @@ export default function ProtectedRoute({
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dashboardStage, setDashboardStage] = useState('loading');
+  const loadingStartedAt = useRef(Date.now());
   const location = useLocation();
 
   useEffect(() => {
     if (loading || !user) return undefined;
 
-    setDashboardStage('transitioning');
+    const remainingLoadingTime = Math.max(
+      0,
+      DASHBOARD_LOADING_MIN_DURATION_MS - (Date.now() - loadingStartedAt.current)
+    );
+    const timer = window.setTimeout(
+      () => setDashboardStage('transitioning'),
+      remainingLoadingTime
+    );
+    return () => window.clearTimeout(timer);
+  }, [loading, user]);
+
+  useEffect(() => {
+    if (dashboardStage !== 'transitioning') return undefined;
+
     const timer = window.setTimeout(
       () => setDashboardStage('ready'),
       DASHBOARD_TRANSITION_DURATION_MS
     );
     return () => window.clearTimeout(timer);
-  }, [loading, user]);
+  }, [dashboardStage]);
 
   if (loading) {
     return <DashboardLoadingScreen />;
