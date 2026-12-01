@@ -17,7 +17,7 @@ const {
   hasAttendanceCutoffPassed,
 } = require('../utils/attendanceDate');
 const { createNotification } = require('../services/notifications');
-const { emitToAll } = require('../realtime/realtime');
+const { emitToAll, emitToUser } = require('../realtime/realtime');
 
 const router = express.Router();
 const sundayAttendanceMessages = {
@@ -308,6 +308,14 @@ router.patch('/status/:userId', ...canManageAttendanceStatus, async (req, res, n
     if (!attendanceLog.beneficiary) attendanceLog.beneficiary = beneficiary._id;
     if (!attendanceLog.user) attendanceLog.user = targetUser._id;
     await attendanceLog.save();
+    if (previousStatus !== rawStatus) {
+      emitToAll('attendance:recorded', {
+        attendanceDate: attendanceDate.toISOString().slice(0, 10),
+        userId: String(targetUser._id),
+        groupId: String(group._id),
+        status: attendanceLog.status,
+      });
+    }
     if (
       attendanceDate.getUTCDay() === 0 &&
       previousStatus !== rawStatus
@@ -513,6 +521,11 @@ router.post('/check-in', ...canCheckIn, async (req, res, next) => {
       groupId: beneficiary?.group?._id ? String(beneficiary.group._id) : null,
       status: attendanceLog.status,
     });
+    if (isQrScan) {
+      emitToUser(targetUser._id, 'attendance:check-in-confirmed', {
+        message: 'Your Sunday service attendance has been recorded. Have a blessed service!',
+      });
+    }
     if (attendanceDate.getUTCDay() === 0) {
       await createNotification({
         userId: targetUser._id,

@@ -8,7 +8,7 @@ const Beneficiary = require('../models/Beneficiary');
 const CustomEvent = require('../models/CustomEvent');
 const CustomEventAttendanceScan = require('../models/CustomEventAttendanceScan');
 const User = require('../models/User');
-const { emitToAll } = require('../realtime/realtime');
+const { emitToAll, emitToUser } = require('../realtime/realtime');
 
 const router = express.Router();
 const eventCategories = new Set(['KSP Gathering', 'Seminars', 'Other']);
@@ -170,6 +170,9 @@ router.post('/:eventId/scans', async (req, res, next) => {
       scannedBy: req.user._id,
     });
     emitToAll('special-event:scan', { eventId: String(event._id) });
+    emitToUser(user._id, 'attendance:check-in-confirmed', {
+      message: `Your attendance for ${event.name} has been recorded. Enjoy the event!`,
+    });
     return res.status(201).json({
       message: `Attendance recorded for ${user.displayName}.`,
       event: { id: event._id, name: event.name },

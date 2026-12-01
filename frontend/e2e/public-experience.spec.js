@@ -119,9 +119,24 @@ test('public pages show and clear the connection-lost notice', async ({ page, co
   await expect(page.getByRole('status')).toHaveCount(0);
 });
 
-test('signed-in members can save Bible passages and track reading plan progress', async ({ page }) => {
+test('signed-in members receive QR confirmations and use Bible reading features', async ({ page }) => {
   const savedBookmarks = [];
   const planProgress = [];
+  let attendanceSocket;
+  let attendanceSocketConnected = false;
+
+  await page.routeWebSocket(/\/socket\.io\/\?EIO=4&transport=websocket/, (socket) => {
+    attendanceSocket = socket;
+    socket.onMessage((message) => {
+      if (String(message).startsWith('40')) {
+        attendanceSocketConnected = true;
+        socket.send('40{"sid":"e2e-socket"}');
+      } else if (String(message) === '2') {
+        socket.send('3');
+      }
+    });
+    socket.send('0{"sid":"e2e-engine","upgrades":[],"pingInterval":25000,"pingTimeout":20000,"maxPayload":1000000}');
+  });
 
   await page.route('**/*', async (route) => {
     const request = route.request();
@@ -270,6 +285,36 @@ test('signed-in members can save Bible passages and track reading plan progress'
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { name: 'Personal attendance' })).toBeVisible();
   await expect(page.getByText('Nov 16, 2026')).toBeVisible();
+
+  await expect.poll(() => attendanceSocketConnected).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  attendanceSocket.send(
+    '42["attendance:check-in-confirmed",{"message":"Your Sunday service attendance has been recorded. Have a blessed service!"}]'
+  );
+  const confirmationDialog = page.getByRole('dialog', { name: 'Attendance confirmed' });
+  await expect(confirmationDialog).toContainText(
+    'Your Sunday service attendance has been recorded.'
+  );
+  const dialogBounds = await confirmationDialog.boundingBox();
+  expect(dialogBounds.x).toBeGreaterThanOrEqual(0);
+  expect(dialogBounds.y).toBeGreaterThanOrEqual(0);
+  expect(dialogBounds.x + dialogBounds.width).toBeLessThanOrEqual(390);
+  expect(dialogBounds.y + dialogBounds.height).toBeLessThanOrEqual(844);
+  await expect.poll(() => confirmationDialog.evaluate((dialog) =>
+    dialog === document.activeElement
+  )).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+  const accessibility = await new AxeBuilder({ page })
+    .include('[role="dialog"][aria-labelledby="attendance-confirmation-title"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(confirmationDialog).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.getByLabel('Bible passage reference').fill('John 1');
   await page.getByRole('button', { name: 'Search', exact: true }).click();

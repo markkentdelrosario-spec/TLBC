@@ -21,6 +21,7 @@ import AttendanceReportsPanel from '../admin/AttendanceReportsPanel';
 import ThemeToggle from '../shared/ThemeToggle';
 import ImageUpload from '../shared/ImageUpload';
 import ConfirmationModal from '../shared/ConfirmationModal';
+import AttendanceConfirmationModal from '../shared/AttendanceConfirmationModal';
 import AttendanceMonitoringPanel from '../attendance/AttendanceMonitoringPanel';
 import OfferOnlineModal from '../shared/OfferOnlineModal';
 import PaginationControls from '../shared/PaginationControls';
@@ -138,28 +139,6 @@ async function fetchApiBibleReference(reference, translation) {
     text: content.replace(/<[^>]*>/g, '').trim(),
     translation_name: bible.name || abbreviation,
   };
-}
-
-async function createSmallGroup(event) {
-  event.preventDefault();
-  setSmallGroupError('');
-  setSmallGroupMessage('');
-  setCreatingGroup(true);
-  try {
-    const result = await apiRequest('/groups', {
-      getIdToken,
-      apiBaseUrl,
-      method: 'POST',
-      body: JSON.stringify({ name: newGroupName.trim() }),
-    });
-    setNewGroupName('');
-    setSmallGroupMessage(result.message);
-    await Promise.all([loadSmallGroup(), refreshProfile()]);
-  } catch (error) {
-    setSmallGroupError(getErrorMessage(error));
-  } finally {
-    setCreatingGroup(false);
-  }
 }
 
 function isReacted(reactions, userId) {
@@ -289,6 +268,8 @@ export default function ChurchDashboardShell({
   const [smallGroupError, setSmallGroupError] = useState('');
   const [smallGroupMessage, setSmallGroupMessage] = useState('');
   const [smallGroupMemberRemoving, setSmallGroupMemberRemoving] = useState('');
+  const [smallGroupMemberEmail, setSmallGroupMemberEmail] = useState('');
+  const [addingSmallGroupMember, setAddingSmallGroupMember] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
   const [creatingGroup, setCreatingGroup] = useState(false);
   const [birthdayPage, setBirthdayPage] = useState(1);
@@ -297,12 +278,17 @@ export default function ChurchDashboardShell({
   const [teamMemberPages, setTeamMemberPages] = useState({});
   const [availableMemberPage, setAvailableMemberPage] = useState(1);
   const [confirmation, setConfirmation] = useState(null);
+  const [attendanceConfirmation, setAttendanceConfirmation] = useState('');
   const [selectedTeamMembers, setSelectedTeamMembers] = useState({});
   const [groupMemberBusy, setGroupMemberBusy] = useState(false);
   const [teamMemberRemoving, setTeamMemberRemoving] = useState('');
   const [groupMemberMessage, setGroupMemberMessage] = useState('');
   const [groupMemberError, setGroupMemberError] = useState('');
   const cancelConfirmation = useCallback(() => setConfirmation(null), []);
+  const closeAttendanceConfirmation = useCallback(
+    () => setAttendanceConfirmation(''),
+    []
+  );
   const confirmPendingAction = useCallback(() => {
     const action = confirmation?.onConfirm;
     setConfirmation(null);
@@ -513,6 +499,50 @@ export default function ChurchDashboardShell({
     }
   }, [apiBaseUrl, getIdToken]);
 
+  async function createSmallGroup(event) {
+    event.preventDefault();
+    setSmallGroupError('');
+    setSmallGroupMessage('');
+    setCreatingGroup(true);
+    try {
+      const result = await apiRequest('/groups', {
+        getIdToken,
+        apiBaseUrl,
+        method: 'POST',
+        body: JSON.stringify({ name: newGroupName.trim() }),
+      });
+      setNewGroupName('');
+      setSmallGroupMessage(result.message);
+      await Promise.all([loadSmallGroup(), refreshProfile()]);
+    } catch (error) {
+      setSmallGroupError(getErrorMessage(error));
+    } finally {
+      setCreatingGroup(false);
+    }
+  }
+
+  async function addSmallGroupMember(event) {
+    event.preventDefault();
+    setSmallGroupError('');
+    setSmallGroupMessage('');
+    setAddingSmallGroupMember(true);
+    try {
+      const result = await apiRequest('/groups/members', {
+        getIdToken,
+        apiBaseUrl,
+        method: 'POST',
+        body: JSON.stringify({ email: smallGroupMemberEmail.trim() }),
+      });
+      setSmallGroupMemberEmail('');
+      setSmallGroupMessage(result.message);
+      await loadSmallGroup();
+    } catch (error) {
+      setSmallGroupError(getErrorMessage(error));
+    } finally {
+      setAddingSmallGroupMember(false);
+    }
+  }
+
   useEffect(() => {
     setPushEnabled(hasRegisteredPushToken(user?._id));
   }, [user?._id]);
@@ -617,6 +647,11 @@ export default function ChurchDashboardShell({
               if (summary) setAnalytics(summary);
             })
             .catch((error) => setActionError(getErrorMessage(error)));
+        });
+        socket.on('attendance:check-in-confirmed', (confirmation) => {
+          if (typeof confirmation?.message === 'string' && confirmation.message) {
+            setAttendanceConfirmation(confirmation.message);
+          }
         });
         socket.on('announcement:reaction', ({ announcementId, userIds }) => {
           setAnnouncements((items) =>
@@ -742,6 +777,7 @@ export default function ChurchDashboardShell({
     loadSpecialEvents,
     isLifeCoach,
     refreshProfile,
+    showToast,
     user?._id,
     user?.role,
   ]);
@@ -2933,11 +2969,36 @@ export default function ChurchDashboardShell({
               </div>
               {smallGroupLoading ? (
                 <p role="status" className="py-4 text-center text-sm text-slate-500">Loading group members…</p>
-              ) : smallGroupError ? (
-                <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{smallGroupError}</p>
               ) : smallGroup?.group ? (
                 <>
                   <p className="mb-3 text-sm font-semibold text-slate-700">{smallGroup.group.name}</p>
+                  {smallGroupError && <p role="alert" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{smallGroupError}</p>}
+                  <form
+                    className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end"
+                    onSubmit={addSmallGroupMember}
+                  >
+                    <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
+                      Add an active member by email
+                      <input
+                        type="email"
+                        required
+                        maxLength={254}
+                        autoComplete="email"
+                        value={smallGroupMemberEmail}
+                        onChange={(event) => setSmallGroupMemberEmail(event.target.value)}
+                        className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                        placeholder="member@example.com"
+                        disabled={addingSmallGroupMember}
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={addingSmallGroupMember || !smallGroupMemberEmail.trim()}
+                      className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                    >
+                      {addingSmallGroupMember ? 'Adding…' : 'Add member'}
+                    </button>
+                  </form>
                   {smallGroup.members.length ? (
                     <>
                       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
@@ -2976,6 +3037,8 @@ export default function ChurchDashboardShell({
                   )}
                   {smallGroupMessage && <p role="status" className="mt-2 text-sm text-emerald-700">{smallGroupMessage}</p>}
                 </>
+              ) : smallGroupError ? (
+                <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{smallGroupError}</p>
               ) : smallGroup ? (
                 <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                   No active group is assigned to your account.
@@ -3104,6 +3167,11 @@ export default function ChurchDashboardShell({
         )}
 
         <MemberQRCode user={user} open={qrOpen} onClose={() => setQrOpen(false)} showTrigger={false} />
+        <AttendanceConfirmationModal
+          open={Boolean(attendanceConfirmation)}
+          message={attendanceConfirmation}
+          onClose={closeAttendanceConfirmation}
+        />
         <AttendanceLeaderboardModal
           open={showAttendanceLeaderboard}
           onClose={() => setShowAttendanceLeaderboard(false)}
