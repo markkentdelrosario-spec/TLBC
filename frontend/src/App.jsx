@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import { AuthProvider, getRoleHomePath, useAuth } from './context/AuthContext';
 import { apiBaseUrl } from './config/api';
@@ -28,6 +28,23 @@ const Login = lazy(() => import('./pages/Login'));
 const PublicEventsPage = lazy(() => import('./pages/PublicEventsPage'));
 const PublicMinistriesPage = lazy(() => import('./pages/PublicMinistriesPage'));
 
+const DASHBOARD_ROUTE_PREFIXES = [
+  '/admin',
+  '/beneficiary',
+  '/dashboard',
+  '/leaderboards',
+  '/member',
+  '/pastor',
+  '/profile',
+  '/scanner',
+];
+
+function isDashboardRoute(pathname) {
+  return DASHBOARD_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
 function HomeRedirect() {
   const { user, loading } = useAuth();
   if (loading) {
@@ -38,37 +55,76 @@ function HomeRedirect() {
 
 function BackgroundMusic() {
   const audioRef = useRef(null);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return undefined;
 
-    audio.volume = 0.2;
     let active = true;
     const interactionEvents = ['click', 'touchstart', 'keydown'];
-    const playAfterInteraction = () => {
+    const removeInteractionListeners = () => {
       interactionEvents.forEach((eventName) => {
         document.removeEventListener(eventName, playAfterInteraction);
       });
-      audio.play().catch((error) => {
-        console.error('Background music could not be played.', error);
-      });
+    };
+    const playAfterInteraction = () => {
+      removeInteractionListeners();
+      audio.play()
+        .then(() => {
+          if (!active && isDashboardRoute(window.location.pathname)) audio.pause();
+        })
+        .catch((error) => {
+          if (active) console.error('Background music could not be played.', error);
+        });
     };
 
-    audio.play().catch(() => {
-      if (!active) return;
-      interactionEvents.forEach((eventName) => {
-        document.addEventListener(eventName, playAfterInteraction, { once: true });
-      });
-    });
+    let fadeInterval;
+    if (isDashboardRoute(pathname)) {
+      removeInteractionListeners();
+      if (audio.paused || audio.volume <= 0) {
+        audio.pause();
+        audio.volume = 0.2;
+      } else {
+        const startingVolume = audio.volume;
+        const fadeDuration = 1500;
+        const fadeStartedAt = Date.now();
+        fadeInterval = window.setInterval(() => {
+          const progress = Math.min((Date.now() - fadeStartedAt) / fadeDuration, 1);
+          audio.volume = startingVolume * (1 - progress);
+          if (progress === 1) {
+            window.clearInterval(fadeInterval);
+            audio.pause();
+            audio.volume = 0.2;
+          }
+        }, 50);
+      }
+    } else {
+      audio.volume = 0.2;
+      if (audio.paused) {
+        audio.play()
+          .then(() => {
+            if (!active && isDashboardRoute(window.location.pathname)) audio.pause();
+          })
+          .catch((error) => {
+            if (!active) return;
+            if (error?.name !== 'NotAllowedError') {
+              console.error('Background music could not be played.', error);
+              return;
+            }
+            interactionEvents.forEach((eventName) => {
+              document.addEventListener(eventName, playAfterInteraction, { once: true });
+            });
+          });
+      }
+    }
 
     return () => {
       active = false;
-      interactionEvents.forEach((eventName) => {
-        document.removeEventListener(eventName, playAfterInteraction);
-      });
+      window.clearInterval(fadeInterval);
+      removeInteractionListeners();
     };
-  }, []);
+  }, [pathname]);
 
   return (
     <audio
@@ -85,10 +141,10 @@ function BackgroundMusic() {
 export default function App() {
   return (
     <AuthProvider>
-      <BackgroundMusic />
       <ThemeProvider>
         <ToastProvider>
           <BrowserRouter>
+            <BackgroundMusic />
             <Suspense
               fallback={
                 <main className="flex min-h-screen items-center justify-center">

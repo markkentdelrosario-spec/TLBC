@@ -21,6 +21,31 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
+test('background music stays hidden across public routes and credits Uppbeat on sign-in', async ({ page }) => {
+  await page.goto('/');
+
+  const audio = page.locator('audio');
+  await expect(audio).toHaveCount(1);
+  await expect(audio).toHaveAttribute('src', '/audio/Soundtrack.mp3');
+  await expect(audio).toHaveAttribute('loop');
+  await expect(audio).toHaveAttribute('preload', 'auto');
+  await expect(audio).not.toHaveAttribute('controls');
+  await expect.poll(() => audio.evaluate((element) => element.volume)).toBe(0.2);
+  await audio.evaluate((element) => {
+    element.dataset.persistenceCheck = 'mounted';
+  });
+
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/login');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByText('License code: L03YFYXZ45JWFSXQ')).toBeVisible();
+  await expect(audio).toHaveCount(1);
+  await expect(audio).toHaveAttribute('data-persistence-check', 'mounted');
+});
+
 test('public home page exposes primary navigation and passes automated accessibility checks', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'The Life Builder Church' })).toBeVisible();

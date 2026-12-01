@@ -341,7 +341,7 @@ export default function Login() {
   const disabled = submitting || loading;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-3 sm:p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-100 p-3 sm:p-6">
       <section className="grid w-full max-w-6xl overflow-hidden rounded-3xl bg-white shadow-2xl shadow-slate-900/10 md:min-h-[680px] md:grid-cols-2">
         <aside className="relative isolate flex min-h-[360px] flex-col justify-between overflow-hidden bg-slate-950 p-6 text-white sm:min-h-[440px] sm:p-10 md:min-h-full md:p-12">
           {previousVisualIndex !== null && (
@@ -704,6 +704,19 @@ export default function Login() {
           </div>
         </div>
       </section>
+      <footer className="mt-4 max-w-6xl text-center text-xs leading-5 text-slate-600">
+        Music: 'Happiness' by Brock Hewitt: Stories in Sound on #Uppbeat{' '}
+        <a
+          href="https://uppbeat.io/c/brock-hewitt-stories-in-sound"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 hover:text-emerald-800"
+        >
+          https://uppbeat.io/c/brock-hewitt-stories-in-sound
+        </a>
+        {' '}
+        <span className="block">License code: L03YFYXZ45JWFSXQ</span>
+      </footer>
     </main>
   );
 }
