@@ -47,21 +47,30 @@ function wrapText(value, maxCharacters) {
 
 function findJpegDimensions(bytes) {
   let offset = 2;
-  while (offset + 9 < bytes.length) {
+  while (offset < bytes.length) {
     if (bytes[offset] !== 0xff) {
       offset += 1;
       continue;
     }
-    const marker = bytes[offset + 1];
-    const segmentLength = (bytes[offset + 2] << 8) | bytes[offset + 3];
+    while (bytes[offset] === 0xff) offset += 1;
+    if (offset >= bytes.length) break;
+    const marker = bytes[offset];
+    offset += 1;
+    if (marker === 0xd9 || marker === 0xda) break;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (offset + 1 >= bytes.length) break;
+    const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+    if (segmentLength < 2 || offset + segmentLength > bytes.length) break;
     if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
+      const height = (bytes[offset + 3] << 8) | bytes[offset + 4];
+      const width = (bytes[offset + 5] << 8) | bytes[offset + 6];
+      if (!width || !height) break;
       return {
-        height: (bytes[offset + 5] << 8) | bytes[offset + 6],
-        width: (bytes[offset + 7] << 8) | bytes[offset + 8],
+        height,
+        width,
       };
     }
-    if (segmentLength < 2) break;
-    offset += segmentLength + 2;
+    offset += segmentLength;
   }
   throw new Error('The church logo image could not be read for the PDF report.');
 }

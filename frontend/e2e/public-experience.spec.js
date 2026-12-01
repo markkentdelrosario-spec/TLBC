@@ -126,23 +126,12 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   let attendanceSocket;
   let attendanceSocketConnected = false;
 
-  async function expectDashboardLoadingDelay() {
-    const loadingStartedAt = Date.now();
-    const loader = page.getByRole('status', { name: 'Loading your dashboard' });
-    await expect(loader).toBeVisible();
-    const loadingSlices = page.locator('.dashboard-loading-text');
-    await expect(loadingSlices).toHaveCount(9);
-    await expect(loadingSlices.nth(4)).toHaveText('LOADING..');
-    const loadingTextSize = await page.locator(
-      '.dashboard-loading-text:nth-child(5)'
-    ).evaluate((text) => Number.parseFloat(getComputedStyle(text).fontSize));
-    expect(loadingTextSize).toBeGreaterThanOrEqual(64);
-    await page.waitForTimeout(1000);
-    await expect(loader).toBeVisible();
+  async function expectDashboardEntry() {
     await expect(page.getByRole('heading', { name: 'Personal attendance' }))
-      .toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('.dashboard-loading-screen')).toHaveCount(0);
-    expect(Date.now() - loadingStartedAt).toBeGreaterThanOrEqual(6500);
+      .toBeVisible({ timeout: 3_000 });
+    await expect(page.locator('.dashboard-loading-screen')).toHaveCount(0, {
+      timeout: 3_000,
+    });
   }
 
   await page.routeWebSocket(/\/socket\.io\/\?EIO=4&transport=websocket/, (socket) => {
@@ -303,7 +292,7 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   await page.getByLabel('Password', { exact: true }).fill('e2e-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  await expectDashboardLoadingDelay();
+  await expectDashboardEntry();
   await expect(page.getByText('Nov 16, 2026')).toBeVisible();
 
   await expect.poll(() => attendanceSocketConnected).toBe(true);
@@ -367,7 +356,7 @@ test('signed-in members receive QR confirmations and use Bible reading features'
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/profile$/);
-  await expectDashboardLoadingDelay();
+  await expectDashboardEntry();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.getByRole('button', { name: 'Open settings menu' }).click();
   await page.getByRole('button', { name: 'Log Out' }).click();
@@ -376,6 +365,6 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   await page.getByLabel('Password', { exact: true }).fill('e2e-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  await expectDashboardLoadingDelay();
+  await expectDashboardEntry();
   await expect(page.locator('html')).toHaveClass(/dark/);
 });

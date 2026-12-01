@@ -4,7 +4,6 @@ import { getRoleHomePath, useAuth } from '../../context/AuthContext';
 import { getDesignations, hasDesignation } from '../../utils/designations';
 import DashboardLoadingScreen from '../shared/DashboardLoadingScreen';
 
-const DASHBOARD_LOADING_DURATION_MS = 7000;
 const DASHBOARD_TRANSITION_DURATION_MS = 600;
 
 const roleNavigation = {
@@ -21,20 +20,11 @@ export default function ProtectedRoute({
 }) {
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [minimumLoadingTimeReached, setMinimumLoadingTimeReached] = useState(false);
   const [dashboardStage, setDashboardStage] = useState('loading');
   const location = useLocation();
 
   useEffect(() => {
-    const timer = window.setTimeout(
-      () => setMinimumLoadingTimeReached(true),
-      DASHBOARD_LOADING_DURATION_MS
-    );
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (loading || !user || !minimumLoadingTimeReached) return undefined;
+    if (loading || !user) return undefined;
 
     setDashboardStage('transitioning');
     const timer = window.setTimeout(
@@ -42,7 +32,7 @@ export default function ProtectedRoute({
       DASHBOARD_TRANSITION_DURATION_MS
     );
     return () => window.clearTimeout(timer);
-  }, [loading, minimumLoadingTimeReached, user]);
+  }, [loading, user]);
 
   if (loading) {
     return <DashboardLoadingScreen />;
