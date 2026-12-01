@@ -317,10 +317,12 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   );
   const cardStyles = await confirmationDialog.evaluate((dialog) => ({
     backgroundColor: getComputedStyle(dialog).backgroundColor,
+    headerColor: getComputedStyle(dialog.querySelector('header')).backgroundColor,
     gradientBorder: getComputedStyle(dialog, '::before').backgroundImage,
   }));
-  expect(cardStyles.backgroundColor).toBe('rgb(0, 0, 0)');
-  expect(cardStyles.gradientBorder).toContain('linear-gradient');
+  expect(cardStyles.backgroundColor).toBe('rgb(255, 255, 255)');
+  expect(cardStyles.headerColor).toBe('rgb(2, 44, 34)');
+  expect(cardStyles.gradientBorder).toBe('none');
   const dialogBounds = await confirmationDialog.boundingBox();
   expect(dialogBounds.x).toBeGreaterThanOrEqual(0);
   expect(dialogBounds.y).toBeGreaterThanOrEqual(0);
