@@ -130,10 +130,9 @@ test('signed-in members receive QR confirmations and use Bible reading features'
     const loadingStartedAt = Date.now();
     const loader = page.getByRole('status', { name: 'Loading your dashboard' });
     await expect(loader).toBeVisible();
-    const loadingLetterSize = await page.locator(
-      '.dashboard-loading-text:nth-child(5)'
-    ).evaluate((letter) => Number.parseFloat(getComputedStyle(letter).fontSize));
-    expect(loadingLetterSize).toBeGreaterThan(15);
+    const loadingTextSize = await page.locator('.dashboard-loading-word')
+      .evaluate((text) => Number.parseFloat(getComputedStyle(text).fontSize));
+    expect(loadingTextSize).toBeGreaterThanOrEqual(64);
     await page.waitForTimeout(1000);
     await expect(loader).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Personal attendance' }))
