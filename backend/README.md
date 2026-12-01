@@ -94,13 +94,15 @@ LIFE COACHES can create shared custom events at `POST /api/custom-events` with
 category `KSP Gathering`, `Seminars`, or `Other` (the last requires
 `customName`). All LIFE COACHES can select an event, scan an active user's QR ID
 at `POST /api/custom-events/:eventId/scans`, and view its paginated attendee
-list at `GET /api/custom-events/:eventId/attendees`. Events can be deleted from
-active use with `DELETE /api/custom-events/:eventId`; this deactivates the event
-and retains its existing attendance records. Custom event scans are written to
-the dedicated MongoDB collection `custom_event_attendance_scans`, separately
-from Sunday attendance, with one scan per user per event. Active special events
-are also included on the public events calendar using their creation date and
-are automatically deactivated after that church-local date passes.
+list at `GET /api/custom-events/:eventId/attendees`. The complete attendee data
+for an active event is available to report previews at
+`GET /api/custom-events/:eventId/report`. Events can be deleted from active use
+with `DELETE /api/custom-events/:eventId`; this deactivates the event and
+retains its existing attendance records. Custom event scans are written to the
+dedicated MongoDB collection `custom_event_attendance_scans`, separately from
+Sunday attendance, with one scan per user per event. Active special events are
+also included on the public events calendar using their creation date and are
+automatically deactivated after that church-local date passes.
 
 Members assigned the `Small Group Leader` designation can create a small group
 from their dashboard or with `POST /api/groups`. Created groups are numbered

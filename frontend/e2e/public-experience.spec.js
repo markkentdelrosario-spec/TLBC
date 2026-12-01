@@ -357,7 +357,25 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   await page.getByRole('button', { name: 'Mark complete', exact: true }).first().click();
   await expect(page.getByText('1 of 7 days complete')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Open settings menu' }).click();
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect.poll(() => page.evaluate(() =>
+    localStorage.getItem('tlbc-theme:e2e-member')
+  )).toBe('dark');
+  await page.getByRole('button', { name: 'Close settings menu' }).click();
+
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/profile$/);
   await expectDashboardLoadingDelay();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page.getByRole('button', { name: 'Open settings menu' }).click();
+  await page.getByRole('button', { name: 'Log Out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel('Email', { exact: true }).fill('member@example.test');
+  await page.getByLabel('Password', { exact: true }).fill('e2e-password');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expectDashboardLoadingDelay();
+  await expect(page.locator('html')).toHaveClass(/dark/);
 });

@@ -303,3 +303,75 @@ test('deleting a custom event deactivates it, retains scans, and broadcasts the 
   );
   assert.equal(invalidResponse.status, 400);
 });
+
+test('custom event reports return all attendees for an active event', async (t) => {
+  const eventId = new mongoose.Types.ObjectId().toString();
+  const event = {
+    _id: new mongoose.Types.ObjectId(eventId),
+    name: 'Community Seminar',
+    category: 'Seminars',
+  };
+  const attendees = [
+    {
+      user: { displayName: 'Alex Member', email: 'alex@example.test' },
+      scannedBy: { displayName: 'Jordan Coach' },
+      scannedAt: '2026-11-16T09:00:00.000Z',
+    },
+  ];
+  let eventIsActive = true;
+  const populateCalls = [];
+  authenticatedUser = { _id: new mongoose.Types.ObjectId(), role: 'member' };
+
+  stub(t, CustomEvent, 'findOne', (filter) => {
+    assert.equal(String(filter._id), eventId);
+    assert.deepEqual(filter.isActive, { $ne: false });
+    return queryResult(eventIsActive ? event : null);
+  });
+  stub(t, CustomEventAttendanceScan, 'find', (filter) => {
+    assert.deepEqual(filter, { event: event._id });
+    return {
+      sort(sort) {
+        assert.deepEqual(sort, { scannedAt: -1 });
+        return this;
+      },
+      populate(path, fields) {
+        populateCalls.push([path, fields]);
+        return this;
+      },
+      lean: async () => attendees,
+    };
+  });
+
+  const app = express();
+  app.use('/api/custom-events', customEventRoutes);
+  app.use((error, req, res, next) => {
+    res.status(500).json({ message: error.message });
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  t.after(() => new Promise((resolve, reject) => {
+    server.closeAllConnections();
+    server.close((error) => (error ? reject(error) : resolve()));
+  }));
+  const endpoint = `http://127.0.0.1:${server.address().port}/api/custom-events/${eventId}/report`;
+
+  const response = await fetch(endpoint);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    event: { ...event, _id: eventId },
+    attendees,
+    total: 1,
+  });
+  assert.deepEqual(populateCalls, [
+    ['user', 'displayName email'],
+    ['scannedBy', 'displayName'],
+  ]);
+
+  eventIsActive = false;
+  const inactiveResponse = await fetch(endpoint);
+  assert.equal(inactiveResponse.status, 404);
+  const invalidResponse = await fetch(
+    `http://127.0.0.1:${server.address().port}/api/custom-events/not-an-id/report`
+  );
+  assert.equal(invalidResponse.status, 400);
+});

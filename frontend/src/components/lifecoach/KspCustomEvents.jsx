@@ -3,8 +3,11 @@ import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Link } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { apiRequest, getErrorMessage } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import ConfirmationModal from '../shared/ConfirmationModal';
+import FilePreviewModal from '../shared/FilePreviewModal';
 import PaginationControls from '../shared/PaginationControls';
+import { createCustomEventReport } from '../../utils/customEventReport';
 
 const eventCategories = ['KSP Gathering', 'Seminars', 'Other'];
 const inputClass =
@@ -13,6 +16,7 @@ const buttonClass =
   'inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 text-base font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50';
 
 export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
+  const { user } = useAuth();
   const scannerElementId = `ksp-event-qr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const scannerRef = useRef(null);
   const busyRef = useRef(false);
@@ -31,6 +35,8 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
   const [customName, setCustomName] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [filePreview, setFilePreview] = useState(null);
   const [deletingEventId, setDeletingEventId] = useState('');
   const [pendingDeleteEvent, setPendingDeleteEvent] = useState(null);
   const [scannerState, setScannerState] = useState('idle');
@@ -217,6 +223,45 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
     } finally {
       deletingEventRef.current = '';
       setDeletingEventId('');
+    }
+  }
+
+  async function generateReport(format) {
+    if (!selectedEvent || reportLoading) return;
+
+    setReportLoading(true);
+    setError('');
+    setStatus('');
+    try {
+      const result = await apiRequest(
+        `/custom-events/${encodeURIComponent(selectedEvent._id)}/report`,
+        { getIdToken, apiBaseUrl }
+      );
+      if (!result?.event || !Array.isArray(result.attendees)) {
+        throw new Error('The custom-event report response was invalid.');
+      }
+
+      const report = createCustomEventReport(
+        result.event,
+        result.attendees,
+        result.total
+      );
+      setFilePreview({
+        ...report,
+        filename: `${report.filenameBase}.${format}`,
+        format,
+        metadata: {
+          ...report.metadata,
+          preparedBy:
+            [user?.name || user?.displayName, user?.email]
+              .filter(Boolean)
+              .join(' · ') || 'Life Coach',
+        },
+      });
+    } catch (reportError) {
+      setError(getErrorMessage(reportError));
+    } finally {
+      setReportLoading(false);
     }
   }
 
@@ -418,9 +463,29 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
 
         {selectedEvent && (
           <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold">{selectedEvent.name} attendees</h2>
-              <p className="text-sm text-slate-500">{attendeeTotal} checked in</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">{selectedEvent.name} attendees</h2>
+                <p className="text-sm text-slate-500">{attendeeTotal} checked in</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => generateReport('csv')}
+                  disabled={reportLoading}
+                  className="min-h-10 rounded-lg border border-emerald-200 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-50"
+                >
+                  {reportLoading ? 'Preparing report…' : 'Preview CSV report'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => generateReport('pdf')}
+                  disabled={reportLoading}
+                  className="min-h-10 rounded-lg border border-emerald-200 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-50"
+                >
+                  {reportLoading ? 'Preparing report…' : 'Preview PDF report'}
+                </button>
+              </div>
             </div>
             {attendeesLoading ? (
               <p role="status" className="mt-3 text-sm text-slate-500">Loading attendees…</p>
@@ -447,6 +512,16 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
             />
         </section>
         )}
+        <FilePreviewModal
+          open={Boolean(filePreview)}
+          onClose={() => setFilePreview(null)}
+          title={filePreview?.title || ''}
+          filename={filePreview?.filename || ''}
+          format={filePreview?.format}
+          rows={filePreview?.rows || []}
+          metadata={filePreview?.metadata}
+          onDownload={() => setStatus(`${filePreview?.eventName || 'Custom event'} attendance report downloaded.`)}
+        />
         <ConfirmationModal
         open={Boolean(pendingDeleteEvent)}
         title="Delete custom event?"

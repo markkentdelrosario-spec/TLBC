@@ -37,6 +37,30 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+router.get('/:eventId/report', async (req, res, next) => {
+  const { eventId } = req.params;
+  if (!mongoose.isValidObjectId(eventId)) {
+    return res.status(400).json({ message: 'eventId must be a valid ID.' });
+  }
+
+  try {
+    const event = await CustomEvent.findOne({
+      _id: eventId,
+      ...activeEventFilter,
+    }).lean();
+    if (!event) return res.status(404).json({ message: 'Custom event not found.' });
+
+    const attendees = await CustomEventAttendanceScan.find({ event: event._id })
+      .sort({ scannedAt: -1 })
+      .populate('user', 'displayName email')
+      .populate('scannedBy', 'displayName')
+      .lean();
+    return res.json({ event, attendees, total: attendees.length });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.get('/:eventId/attendees', async (req, res, next) => {
   const { eventId } = req.params;
   const page = Number.parseInt(req.query.page, 10) || 1;

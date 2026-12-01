@@ -38,9 +38,9 @@ function HomeRedirect() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <AuthProvider>
+    <AuthProvider>
+      <ThemeProvider>
+        <ToastProvider>
           <BrowserRouter>
             <Suspense
               fallback={
@@ -185,9 +185,9 @@ export default function App() {
             </Routes>
             </Suspense>
           </BrowserRouter>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </AuthProvider>
   );
 }
 
