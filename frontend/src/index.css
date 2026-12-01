@@ -15,13 +15,19 @@
 }
 
 @keyframes dashboard-loading-scrolling {
-  from { background-position: -100% 0; }
-  to { background-position: 200% 0; }
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes dashboard-loading-shadow {
+  0% { background-position: -98% 0; }
+  100% { background-position: 102% 0; }
 }
 
 @keyframes dashboard-loading-wobble {
-  from { transform: translateX(-110%); }
-  to { transform: translateX(310%); }
+  0% { transform: translateX(-90%); }
+  50% { transform: translateX(90%); }
+  100% { transform: translateX(-90%); }
 }
 
 @keyframes dashboard-entry-fade-in {
@@ -57,56 +63,177 @@
 }
 
 .dashboard-loading-loader {
+  --main-size: 10em;
+  --text-color: #fff;
+  --shine-color: #ffffff40;
+  --shadow-color: #aaa;
+  position: relative;
   display: flex;
   width: min(30rem, calc(100vw - 3rem));
-  flex-direction: column;
+  height: 1.5em;
   align-items: center;
-  gap: 1.75rem;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--text-color);
+  filter: drop-shadow(0 0 0.05em var(--shine-color));
+  font-size: clamp(2.5rem, 12vw, 5rem);
+  font-weight: 900;
+  text-transform: uppercase;
   user-select: none;
 }
 
-.dashboard-loading-word {
-  color: transparent;
-  background: linear-gradient(
-    100deg,
-    #fff 15%,
-    #fff 40%,
-    #38bdf8 50%,
-    #fff 60%,
-    #fff 85%
-  );
-  background-size: 220% auto;
-  background-clip: text;
-  animation: dashboard-loading-scrolling 2s linear infinite;
-  filter: drop-shadow(0 0 0.18em #ffffff40);
-  font-size: clamp(2.5rem, 12vw, 5rem);
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  text-transform: uppercase;
+.dashboard-loading-text {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-align: center;
   white-space: nowrap;
+}
+
+.dashboard-loading-text span {
+  animation:
+    dashboard-loading-scrolling 2s cubic-bezier(0.1, 0.6, 0.9, 0.4) infinite,
+    dashboard-loading-shadow 2s cubic-bezier(0.1, 0.6, 0.9, 0.4) infinite;
+}
+
+.dashboard-loading-text:nth-child(1) {
+  clip-path: polygon(0 0, 11.11% 0, 11.11% 100%, 0 100%);
+  margin-left: -2.1em;
+  opacity: 0.6;
+  font-size: calc(var(--main-size) / 20);
+}
+
+.dashboard-loading-text:nth-child(2) {
+  clip-path: polygon(11.11% 0, 22.22% 0, 22.22% 100%, 11.11% 100%);
+  margin-left: -0.98em;
+  opacity: 0.7;
+  font-size: calc(var(--main-size) / 16);
+}
+
+.dashboard-loading-text:nth-child(3) {
+  clip-path: polygon(22.22% 0, 33.33% 0, 33.33% 100%, 22.22% 100%);
+  margin-left: -0.33em;
+  opacity: 0.8;
+  font-size: calc(var(--main-size) / 13);
+}
+
+.dashboard-loading-text:nth-child(4) {
+  clip-path: polygon(33.33% 0, 44.44% 0, 44.44% 100%, 33.33% 100%);
+  margin-left: -0.05em;
+  opacity: 0.9;
+  font-size: calc(var(--main-size) / 11);
+}
+
+.dashboard-loading-text:nth-child(5) {
+  clip-path: polygon(44.44% 0, 55.55% 0, 55.55% 100%, 44.44% 100%);
+  margin-left: 0;
+  opacity: 1;
+  font-size: calc(var(--main-size) / 10);
+}
+
+.dashboard-loading-text:nth-child(6) {
+  clip-path: polygon(55.55% 0, 66.66% 0, 66.66% 100%, 55.55% 100%);
+  margin-left: 0.05em;
+  opacity: 0.9;
+  font-size: calc(var(--main-size) / 11);
+}
+
+.dashboard-loading-text:nth-child(7) {
+  clip-path: polygon(66.66% 0, 77.77% 0, 77.77% 100%, 66.66% 100%);
+  margin-left: 0.33em;
+  opacity: 0.8;
+  font-size: calc(var(--main-size) / 13);
+}
+
+.dashboard-loading-text:nth-child(8) {
+  clip-path: polygon(77.77% 0, 88.88% 0, 88.88% 100%, 77.77% 100%);
+  margin-left: 0.98em;
+  opacity: 0.7;
+  font-size: calc(var(--main-size) / 16);
+}
+
+.dashboard-loading-text:nth-child(9) {
+  clip-path: polygon(88.88% 0, 100% 0, 100% 100%, 88.88% 100%);
+  margin-left: 2.1em;
+  opacity: 0.6;
+  font-size: calc(var(--main-size) / 20);
+}
+
+.dashboard-loading-text:nth-child(1) span,
+.dashboard-loading-text:nth-child(2) span,
+.dashboard-loading-text:nth-child(3) span,
+.dashboard-loading-text:nth-child(4) span {
+  background: linear-gradient(to right, #fff 4%, #aaa 7%);
+  background-size: 200% auto;
+  background-clip: text;
+  color: transparent;
+  -webkit-background-clip: text;
+}
+
+.dashboard-loading-text:nth-child(6) span {
+  background: linear-gradient(to right, #aaa 29%, #fff 32%);
+  background-size: 200% auto;
+  background-clip: text;
+  color: transparent;
+  -webkit-background-clip: text;
+}
+
+.dashboard-loading-text:nth-child(7) span {
+  background: linear-gradient(to right, #aaa 34%, #fff 37%);
+  background-size: 200% auto;
+  background-clip: text;
+  color: transparent;
+  -webkit-background-clip: text;
+}
+
+.dashboard-loading-text:nth-child(8) span {
+  background: linear-gradient(to right, #aaa 39%, #fff 42%);
+  background-size: 200% auto;
+  background-clip: text;
+  color: transparent;
+  -webkit-background-clip: text;
+}
+
+.dashboard-loading-text:nth-child(9) span {
+  background: linear-gradient(to right, #aaa 45%, #fff 48%);
+  background-size: 200% auto;
+  background-clip: text;
+  color: transparent;
   -webkit-background-clip: text;
 }
 
 .dashboard-loading-line {
   position: relative;
+  display: flex;
   width: min(22rem, calc(100vw - 4rem));
   height: 0.5rem;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
+  margin-top: 0.9em;
   border-radius: 9999px;
-  background: rgb(255 255 255 / 22%);
+}
+
+.dashboard-loading-line::before,
+.dashboard-loading-line::after {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  content: '';
+}
+
+.dashboard-loading-line::before {
+  background: var(--text-color);
+  opacity: 0.3;
 }
 
 .dashboard-loading-line::after {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 35%;
-  height: 100%;
-  content: '';
   border-radius: inherit;
-  background: #fff;
-  animation: dashboard-loading-wobble 1.8s ease-in-out infinite;
+  background: var(--text-color);
+  transform: translateX(-90%);
+  animation: dashboard-loading-wobble 2s cubic-bezier(0.5, 0.8, 0.5, 0.2) infinite;
 }
 
 .dashboard-loading-caption {
@@ -122,7 +249,7 @@
 
   .dashboard-loading-screen--exit,
   .dashboard-entry-content,
-  .dashboard-loading-word,
+  .dashboard-loading-text span,
   .dashboard-loading-line::after {
     animation: none;
   }

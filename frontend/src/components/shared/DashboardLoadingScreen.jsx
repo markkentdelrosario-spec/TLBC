@@ -1,3 +1,5 @@
+const LOADING_TEXT = 'LOADING..';
+
 export default function DashboardLoadingScreen({ exiting = false }) {
   return (
     <main
@@ -12,7 +14,11 @@ export default function DashboardLoadingScreen({ exiting = false }) {
         Loading your dashboard
       </span>
       <div className="dashboard-loading-loader" aria-hidden="true">
-        <span className="dashboard-loading-word">LOADING</span>
+        {Array.from({ length: 9 }, (_, index) => (
+          <span key={index} className="dashboard-loading-text">
+            <span>{LOADING_TEXT}</span>
+          </span>
+        ))}
         <div className="dashboard-loading-line" />
       </div>
       <p className="dashboard-loading-caption" aria-hidden="true">
