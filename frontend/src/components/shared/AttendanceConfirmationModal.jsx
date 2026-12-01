@@ -45,25 +45,25 @@ export default function AttendanceConfirmationModal({ open, message, onClose }) 
         aria-labelledby="attendance-confirmation-title"
         aria-describedby="attendance-confirmation-message"
         tabIndex="-1"
-        className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl outline-none dark:border-slate-700 dark:bg-slate-900 sm:p-6"
+        className="attendance-confirmation-card my-auto"
       >
         <div className="flex items-start gap-4">
           <span
             aria-hidden="true"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-xl font-bold text-emerald-300"
           >
             ✓
           </span>
           <div className="min-w-0 pt-1">
             <h2
               id="attendance-confirmation-title"
-              className="break-words text-lg font-bold text-slate-900 dark:text-slate-100"
+              className="attendance-confirmation-card__heading"
             >
               Attendance confirmed
             </h2>
             <p
               id="attendance-confirmation-message"
-              className="mt-2 break-words text-sm leading-6 text-slate-600 dark:text-slate-300"
+              className="mt-2 break-words text-sm leading-6 text-white/90"
             >
               {message}
             </p>
@@ -74,7 +74,7 @@ export default function AttendanceConfirmationModal({ open, message, onClose }) 
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            className="min-h-11 w-full rounded-xl bg-emerald-700 px-5 py-2 text-sm font-bold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 sm:w-auto"
+            className="min-h-11 w-full rounded-xl bg-white px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-slate-950 sm:w-auto"
           >
             Close
           </button>
