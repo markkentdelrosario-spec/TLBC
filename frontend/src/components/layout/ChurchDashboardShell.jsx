@@ -2037,7 +2037,7 @@ export default function ChurchDashboardShell({
                       className="min-w-0 rounded-lg bg-slate-50 p-2 text-center dark:bg-slate-800"
                     >
                       <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">
-                        {member.presentCount} Present
+                        {member.presentCount} attendances
                       </span>
                       <span className="mt-1 block truncate text-[10px] text-slate-500 dark:text-slate-400">
                         {index + 1}. {member.memberName}
@@ -3348,7 +3348,7 @@ export default function ChurchDashboardShell({
                   </span>
                 )}
               </span>
-              <span className="mt-2 block text-center text-[10px] text-slate-400">Present attendances · Top 3</span>
+              <span className="mt-2 block text-center text-[10px] text-slate-400">Recorded attendances · Top 3</span>
             </button>
           ) : null}
 

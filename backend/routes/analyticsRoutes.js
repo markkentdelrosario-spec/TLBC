@@ -320,7 +320,10 @@ router.get('/leaderboard', ...leaderboardAccess, async (req, res, next) => {
     const members = await AttendanceLog.aggregate([
       {
         $match: {
-          $or: [{ status: 'present' }, { status: { $exists: false } }],
+          $or: [
+            { status: { $in: ['present', 'late'] } },
+            { status: { $exists: false } },
+          ],
           ...(leaderboardState?.resetAt
             ? { checkedInAt: { $gte: leaderboardState.resetAt } }
             : {}),

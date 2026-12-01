@@ -104,7 +104,7 @@ export default function AttendanceLeaderboardModal({
             <h2 id="attendance-leaderboard-title" className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100">
               Attendance leaderboard
             </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Present attendances for all active members.</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Recorded attendances for all active members.</p>
           </div>
           <button
             type="button"

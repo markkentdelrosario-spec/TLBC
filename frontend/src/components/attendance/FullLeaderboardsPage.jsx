@@ -60,7 +60,7 @@ export default function FullLeaderboardsPage({
       <section id={embedded ? 'full-leaderboards' : undefined} className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-6">
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-violet-700">Church attendance</p>
         <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">Full Leaderboards</h1>
-        <p className="mt-1 text-sm text-slate-500">Members ranked by Present attendance, highest to least.</p>
+        <p className="mt-1 text-sm text-slate-500">Members ranked by recorded attendance, highest to least.</p>
         {loading ? (
           <p role="status" className="py-8 text-center text-sm text-slate-500">Loading member rankings…</p>
         ) : members.length ? (
@@ -85,7 +85,7 @@ export default function FullLeaderboardsPage({
                       {member.memberName}
                     </span>
                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                      {member.presentCount} Present
+                      {member.presentCount} attendances
                     </span>
                   </li>
                 );
