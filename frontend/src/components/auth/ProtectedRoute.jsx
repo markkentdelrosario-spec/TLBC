@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { getRoleHomePath, useAuth } from '../../context/AuthContext';
 import { getDesignations, hasDesignation } from '../../utils/designations';
+import DashboardLoadingScreen from '../shared/DashboardLoadingScreen';
+
+const DASHBOARD_LOADING_DURATION_MS = 7000;
+const DASHBOARD_TRANSITION_DURATION_MS = 600;
 
 const roleNavigation = {
   pastor: [{ to: '/pastor', label: 'Pastor dashboard' }],
@@ -17,16 +21,31 @@ export default function ProtectedRoute({
 }) {
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [minimumLoadingTimeReached, setMinimumLoadingTimeReached] = useState(false);
+  const [dashboardStage, setDashboardStage] = useState('loading');
   const location = useLocation();
 
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <p role="status" className="text-sm font-medium text-slate-600">
-          Checking your account…
-        </p>
-      </main>
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setMinimumLoadingTimeReached(true),
+      DASHBOARD_LOADING_DURATION_MS
     );
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (loading || !user || !minimumLoadingTimeReached) return undefined;
+
+    setDashboardStage('transitioning');
+    const timer = window.setTimeout(
+      () => setDashboardStage('ready'),
+      DASHBOARD_TRANSITION_DURATION_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [loading, minimumLoadingTimeReached, user]);
+
+  if (loading) {
+    return <DashboardLoadingScreen />;
   }
 
   if (!user) return <Navigate to="/login" replace />;
@@ -49,7 +68,7 @@ export default function ProtectedRoute({
   }
 
   const links = [...(roleNavigation[user.role] || [])];
-  return (
+  const dashboard = (
     <div className="min-h-screen">
       <header className="relative z-20 border-b border-slate-200 bg-white">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -148,4 +167,15 @@ export default function ProtectedRoute({
       {children || <Outlet />}
     </div>
   );
+
+  if (dashboardStage === 'ready') return dashboard;
+  if (dashboardStage === 'transitioning') {
+    return (
+      <>
+        <div className="dashboard-entry-content">{dashboard}</div>
+        <DashboardLoadingScreen exiting />
+      </>
+    );
+  }
+  return <DashboardLoadingScreen />;
 }

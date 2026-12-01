@@ -112,6 +112,35 @@ router.post('/', async (req, res, next) => {
   }
 });
 
+router.delete('/:eventId', async (req, res, next) => {
+  const { eventId } = req.params;
+  if (!mongoose.isValidObjectId(eventId)) {
+    return res.status(400).json({ message: 'eventId must be a valid ID.' });
+  }
+
+  try {
+    const event = await CustomEvent.findOneAndUpdate(
+      { _id: eventId, ...activeEventFilter },
+      { $set: { isActive: false } },
+      { new: true }
+    )
+      .select('_id name')
+      .lean();
+    if (!event) return res.status(404).json({ message: 'Custom event not found.' });
+
+    emitToAll('special-event:deleted', {
+      eventId: String(event._id),
+      name: event.name,
+    });
+    return res.json({
+      message: 'Custom event deleted. Existing attendance records are retained.',
+      event: { id: String(event._id), name: event.name },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.post('/:eventId/scans', async (req, res, next) => {
   const { eventId } = req.params;
   const qrToken =

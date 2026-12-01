@@ -5,6 +5,7 @@ import { AuthProvider, getRoleHomePath, useAuth } from './context/AuthContext';
 import { apiBaseUrl } from './config/api';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
+import DashboardLoadingScreen from './components/shared/DashboardLoadingScreen';
 
 const AdminUserManagementDashboard = lazy(() =>
   import('./components/admin/AdminUserManagementDashboard')
@@ -30,11 +31,7 @@ const PublicMinistriesPage = lazy(() => import('./pages/PublicMinistriesPage'));
 function HomeRedirect() {
   const { user, loading } = useAuth();
   if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p role="status">Loading your account…</p>
-      </main>
-    );
+    return <DashboardLoadingScreen />;
   }
   return <Navigate to={getRoleHomePath(user?.role)} replace />;
 }

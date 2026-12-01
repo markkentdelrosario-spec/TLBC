@@ -120,10 +120,27 @@ test('public pages show and clear the connection-lost notice', async ({ page, co
 });
 
 test('signed-in members receive QR confirmations and use Bible reading features', async ({ page }) => {
+  test.setTimeout(60_000);
   const savedBookmarks = [];
   const planProgress = [];
   let attendanceSocket;
   let attendanceSocketConnected = false;
+
+  async function expectDashboardLoadingDelay() {
+    const loadingStartedAt = Date.now();
+    const loader = page.getByRole('status', { name: 'Loading your dashboard' });
+    await expect(loader).toBeVisible();
+    const loadingLetterSize = await page.locator(
+      '.dashboard-loading-text:nth-child(5)'
+    ).evaluate((letter) => Number.parseFloat(getComputedStyle(letter).fontSize));
+    expect(loadingLetterSize).toBeGreaterThan(15);
+    await page.waitForTimeout(1000);
+    await expect(loader).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Personal attendance' }))
+      .toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.dashboard-loading-screen')).toHaveCount(0);
+    expect(Date.now() - loadingStartedAt).toBeGreaterThanOrEqual(6500);
+  }
 
   await page.routeWebSocket(/\/socket\.io\/\?EIO=4&transport=websocket/, (socket) => {
     attendanceSocket = socket;
@@ -283,7 +300,7 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   await page.getByLabel('Password', { exact: true }).fill('e2e-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(page.getByRole('heading', { name: 'Personal attendance' })).toBeVisible();
+  await expectDashboardLoadingDelay();
   await expect(page.getByText('Nov 16, 2026')).toBeVisible();
 
   await expect.poll(() => attendanceSocketConnected).toBe(true);
@@ -295,6 +312,12 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   await expect(confirmationDialog).toContainText(
     'Your Sunday service attendance has been recorded.'
   );
+  const cardStyles = await confirmationDialog.evaluate((dialog) => ({
+    backgroundColor: getComputedStyle(dialog).backgroundColor,
+    gradientBorder: getComputedStyle(dialog, '::before').backgroundImage,
+  }));
+  expect(cardStyles.backgroundColor).toBe('rgb(0, 0, 0)');
+  expect(cardStyles.gradientBorder).toContain('linear-gradient');
   const dialogBounds = await confirmationDialog.boundingBox();
   expect(dialogBounds.x).toBeGreaterThanOrEqual(0);
   expect(dialogBounds.y).toBeGreaterThanOrEqual(0);
@@ -328,4 +351,8 @@ test('signed-in members receive QR confirmations and use Bible reading features'
   await page.getByRole('button', { name: 'Start plan' }).click();
   await page.getByRole('button', { name: 'Mark complete', exact: true }).first().click();
   await expect(page.getByText('1 of 7 days complete')).toBeVisible();
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/profile$/);
+  await expectDashboardLoadingDelay();
 });

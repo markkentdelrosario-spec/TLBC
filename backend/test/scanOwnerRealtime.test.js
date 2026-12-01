@@ -249,3 +249,57 @@ test('successful Sunday and special-event QR scans send private confirmations to
   assert.equal(duplicateEventResponse.status, 409);
   assert.equal(ownerEvents.length, 2);
 });
+
+test('deleting a custom event deactivates it, retains scans, and broadcasts the change', async (t) => {
+  broadcasts.length = 0;
+  const eventId = new mongoose.Types.ObjectId().toString();
+  const eventName = 'Community Gathering';
+  let eventIsActive = true;
+  authenticatedUser = { _id: new mongoose.Types.ObjectId(), role: 'member' };
+
+  stub(t, CustomEvent, 'findOneAndUpdate', (filter, update, options) => {
+    assert.equal(String(filter._id), eventId);
+    assert.deepEqual(filter.isActive, { $ne: false });
+    assert.deepEqual(update, { $set: { isActive: false } });
+    assert.equal(options.new, true);
+
+    const updatedEvent = eventIsActive
+      ? { _id: new mongoose.Types.ObjectId(eventId), name: eventName }
+      : null;
+    eventIsActive = false;
+    return queryResult(updatedEvent);
+  });
+
+  const app = express();
+  app.use('/api/custom-events', customEventRoutes);
+  app.use((error, req, res, next) => {
+    res.status(500).json({ message: error.message });
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  t.after(() => new Promise((resolve, reject) => {
+    server.closeAllConnections();
+    server.close((error) => (error ? reject(error) : resolve()));
+  }));
+  const endpoint = `http://127.0.0.1:${server.address().port}/api/custom-events/${eventId}`;
+
+  const response = await fetch(endpoint, { method: 'DELETE' });
+  assert.equal(response.status, 200);
+  assert.match((await response.json()).message, /attendance records are retained/);
+  assert.equal(broadcasts.length, 1);
+  assert.equal(broadcasts[0].event, 'special-event:deleted');
+  assert.deepEqual(broadcasts[0].payload, {
+    eventId,
+    name: eventName,
+  });
+
+  const repeatedResponse = await fetch(endpoint, { method: 'DELETE' });
+  assert.equal(repeatedResponse.status, 404);
+  assert.equal(broadcasts.length, 1);
+
+  const invalidResponse = await fetch(
+    `http://127.0.0.1:${server.address().port}/api/custom-events/not-an-id`,
+    { method: 'DELETE' }
+  );
+  assert.equal(invalidResponse.status, 400);
+});

@@ -633,6 +633,11 @@ export default function ChurchDashboardShell({
             loadSpecialEvents().catch((error) => setActionError(getErrorMessage(error)));
           }
         });
+        socket.on('special-event:deleted', () => {
+          if (isLifeCoach) {
+            loadSpecialEvents().catch((error) => setActionError(getErrorMessage(error)));
+          }
+        });
         socket.on('attendance:recorded', () => {
           window.dispatchEvent(new CustomEvent('tlbc:attendance-recorded'));
           const requests = [

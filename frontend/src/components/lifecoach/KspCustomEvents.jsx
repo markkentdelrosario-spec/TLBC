@@ -3,6 +3,7 @@ import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Link } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { apiRequest, getErrorMessage } from '../../services/api';
+import ConfirmationModal from '../shared/ConfirmationModal';
 import PaginationControls from '../shared/PaginationControls';
 
 const eventCategories = ['KSP Gathering', 'Seminars', 'Other'];
@@ -15,6 +16,7 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
   const scannerElementId = `ksp-event-qr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const scannerRef = useRef(null);
   const busyRef = useRef(false);
+  const deletingEventRef = useRef('');
   const [events, setEvents] = useState([]);
   const [eventPage, setEventPage] = useState(1);
   const [eventTotalPages, setEventTotalPages] = useState(1);
@@ -29,6 +31,8 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
   const [customName, setCustomName] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingEventId, setDeletingEventId] = useState('');
+  const [pendingDeleteEvent, setPendingDeleteEvent] = useState(null);
   const [scannerState, setScannerState] = useState('idle');
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
@@ -136,6 +140,9 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
         socket.on('special-event:created', () => {
           loadEvents(1).catch((loadError) => setError(getErrorMessage(loadError)));
         });
+        socket.on('special-event:deleted', () => {
+          loadEvents(1).catch((loadError) => setError(getErrorMessage(loadError)));
+        });
         socket.on('special-event:scan', ({ eventId }) => {
           if (selectedEventIdRef.current !== eventId) return;
           setAttendeePage(1);
@@ -183,6 +190,33 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
       setError(getErrorMessage(createError));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function deleteEvent() {
+    const event = pendingDeleteEvent;
+    if (!event || deletingEventRef.current) return;
+
+    deletingEventRef.current = event._id;
+    setDeletingEventId(event._id);
+    setError('');
+    setStatus('');
+    try {
+      const result = await apiRequest(
+        `/custom-events/${encodeURIComponent(event._id)}`,
+        { getIdToken, apiBaseUrl, method: 'DELETE' }
+      );
+      setPendingDeleteEvent(null);
+      setStatus(result.message || `${event.name} was deleted.`);
+      await loadEvents(1).catch((loadError) => {
+        setError(getErrorMessage(loadError));
+      });
+    } catch (deleteError) {
+      setPendingDeleteEvent(null);
+      setError(getErrorMessage(deleteError));
+    } finally {
+      deletingEventRef.current = '';
+      setDeletingEventId('');
     }
   }
 
@@ -349,13 +383,25 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
                     <p className="font-semibold">{event.name}</p>
                     <p className="text-xs text-slate-500">{event.category} · {new Date(event.createdAt).toLocaleString()}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEventId(event._id)}
-                    className="min-h-10 rounded-lg border border-emerald-200 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
-                  >
-                    Select
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEventId(event._id)}
+                      disabled={scannerState !== 'idle'}
+                      className="min-h-10 rounded-lg border border-emerald-200 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                    >
+                      Select
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${event.name}`}
+                      onClick={() => setPendingDeleteEvent(event)}
+                      disabled={scannerState !== 'idle' || deletingEventId === event._id}
+                      className="min-h-10 rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      {deletingEventId === event._id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -401,6 +447,17 @@ export default function KspCustomEvents({ getIdToken, apiBaseUrl = '/api' }) {
             />
         </section>
         )}
+        <ConfirmationModal
+        open={Boolean(pendingDeleteEvent)}
+        title="Delete custom event?"
+        message={`Delete ${pendingDeleteEvent?.name || 'this event'}? It will be removed from active events and scanning, but its attendance records will be retained.`}
+        confirmText="Delete event"
+        cancelText="Keep event"
+        onConfirm={deleteEvent}
+        onCancel={() => {
+          if (!deletingEventRef.current) setPendingDeleteEvent(null);
+        }}
+        />
       </div>
     </main>
   );
