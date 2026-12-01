@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import { AuthProvider, getRoleHomePath, useAuth } from './context/AuthContext';
@@ -36,9 +36,56 @@ function HomeRedirect() {
   return <Navigate to={getRoleHomePath(user?.role)} replace />;
 }
 
+function BackgroundMusic() {
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return undefined;
+
+    audio.volume = 0.2;
+    let active = true;
+    const interactionEvents = ['click', 'touchstart', 'keydown'];
+    const playAfterInteraction = () => {
+      interactionEvents.forEach((eventName) => {
+        document.removeEventListener(eventName, playAfterInteraction);
+      });
+      audio.play().catch((error) => {
+        console.error('Background music could not be played.', error);
+      });
+    };
+
+    audio.play().catch(() => {
+      if (!active) return;
+      interactionEvents.forEach((eventName) => {
+        document.addEventListener(eventName, playAfterInteraction, { once: true });
+      });
+    });
+
+    return () => {
+      active = false;
+      interactionEvents.forEach((eventName) => {
+        document.removeEventListener(eventName, playAfterInteraction);
+      });
+    };
+  }, []);
+
+  return (
+    <audio
+      ref={audioRef}
+      src="/audio/Soundtrack.mp3"
+      loop
+      preload="auto"
+      aria-hidden="true"
+      tabIndex="-1"
+    />
+  );
+}
+
 export default function App() {
   return (
     <AuthProvider>
+      <BackgroundMusic />
       <ThemeProvider>
         <ToastProvider>
           <BrowserRouter>

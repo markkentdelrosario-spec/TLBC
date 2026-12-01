@@ -407,6 +407,19 @@ export default function LandingPage() {
 
       <footer className="border-t border-white/15 px-4 py-7 text-center text-xs tracking-wide text-emerald-50/70 sm:px-8 sm:text-sm">
         <p>THE LIFE BUILDER CHURCH <span className="mx-2">·</span> Faith, fellowship, and service</p>
+        <p className="mt-3 text-[11px] leading-5 sm:text-xs">
+          Music: 'Happiness' by Brock Hewitt: Stories in Sound on #Uppbeat{' '}
+          <a
+            href="https://uppbeat.io/c/brock-hewitt-stories-in-sound"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-white"
+          >
+            https://uppbeat.io/c/brock-hewitt-stories-in-sound
+          </a>
+          {' '}
+          <span className="block">License code: L03YFYXZ45JWFSXQ</span>
+        </p>
         <a href="#home" className="mt-3 inline-block min-h-10 py-3 font-semibold text-emerald-100 hover:text-white focus:outline-none focus:ring-2 focus:ring-amber-200">
           Back to top ↑
         </a>

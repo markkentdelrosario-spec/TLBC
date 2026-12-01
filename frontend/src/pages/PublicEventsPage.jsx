@@ -354,6 +354,19 @@ export default function PublicEventsPage() {
 
       <footer className="border-t border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-700">
         <p>Need directions or have a question? <Link to="/#connect-with-us" className="font-semibold text-emerald-800 underline underline-offset-4">Connect with us</Link>.</p>
+        <p className="mt-3 text-xs leading-5 text-slate-600">
+          Music: 'Happiness' by Brock Hewitt: Stories in Sound on #Uppbeat{' '}
+          <a
+            href="https://uppbeat.io/c/brock-hewitt-stories-in-sound"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-emerald-800"
+          >
+            https://uppbeat.io/c/brock-hewitt-stories-in-sound
+          </a>
+          {' '}
+          <span className="block">License code: L03YFYXZ45JWFSXQ</span>
+        </p>
       </footer>
     </main>
   );
