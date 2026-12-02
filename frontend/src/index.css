@@ -237,9 +237,13 @@
 }
 
 .dashboard-loading-caption {
+  width: min(32rem, calc(100vw - 3rem));
+  margin: 0;
   color: #cbd5e1;
   font-size: clamp(0.875rem, 3.5vw, 1.125rem);
+  line-height: 1.5;
   letter-spacing: 0.02em;
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
