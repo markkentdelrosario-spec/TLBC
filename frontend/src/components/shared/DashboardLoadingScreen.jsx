@@ -22,7 +22,8 @@ export default function DashboardLoadingScreen({ exiting = false }) {
         <div className="dashboard-loading-line" />
       </div>
       <p className="dashboard-loading-caption" aria-hidden="true">
-        He has made everything beautiful in its time. - Ecclesiastes 3:11
+        <span>He has made everything beautiful in its time.</span>
+        <span className="dashboard-loading-reference">- Ecclesiastes 3:11</span>
       </p>
     </main>
   );

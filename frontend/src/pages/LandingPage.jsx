@@ -19,8 +19,10 @@ const visitorFormUrl =
 const titleFirstLine = 'The Life Builder';
 const titleLastLine = 'Church';
 const fullTitle = `${titleFirstLine} ${titleLastLine}`;
+const titleWords = ['The', 'Life', 'Builder', 'Church'];
+const titleWordStartIndices = [0, 4, 9, 17];
 const TITLE_ANIMATION_INTERVAL_MS = (5 * 1000) / fullTitle.length;
-const TITLE_ANIMATION_PAUSE_MS = 3000;
+const TITLE_WORD_LIGHT_INTERVAL_MS = 350;
 const sectionClass = 'scroll-mt-24 px-4 py-16 sm:px-8 sm:py-20 lg:py-24';
 const contentClass = 'mx-auto w-full max-w-6xl';
 
@@ -37,43 +39,61 @@ export default function LandingPage() {
   const [offerOnlineOpen, setOfferOnlineOpen] = useState(false);
   const [titleAnimation, setTitleAnimation] = useState({
     characters: 0,
+    litWords: 0,
     phase: 'typing',
   });
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTitleAnimation((animation) => animation.characters === fullTitle.length
-        ? animation
-        : { ...animation, characters: fullTitle.length });
+      setTitleAnimation((animation) => (
+        animation.phase === 'complete'
+          ? animation
+          : { characters: fullTitle.length, litWords: titleWords.length, phase: 'complete' }
+      ));
       return undefined;
     }
 
+    if (titleAnimation.phase === 'complete') return undefined;
+
     const timeoutId = window.setTimeout(() => {
       setTitleAnimation((animation) => {
-        if (animation.phase === 'pause') {
-          return { ...animation, phase: 'deleting' };
-        }
-
         if (animation.phase === 'typing') {
           const characters = animation.characters + 1;
           return {
+            ...animation,
             characters,
-            phase: characters === fullTitle.length ? 'pause' : 'typing',
+            phase: characters === fullTitle.length ? 'lighting' : 'typing',
           };
         }
 
-        const characters = animation.characters - 1;
+        const litWords = animation.litWords + 1;
         return {
-          characters,
-          phase: characters === 0 ? 'typing' : 'deleting',
+          ...animation,
+          litWords,
+          phase: litWords === titleWords.length ? 'complete' : 'lighting',
         };
       });
-    }, titleAnimation.phase === 'pause'
-      ? TITLE_ANIMATION_PAUSE_MS
-      : TITLE_ANIMATION_INTERVAL_MS);
+    }, titleAnimation.phase === 'typing'
+      ? TITLE_ANIMATION_INTERVAL_MS
+      : TITLE_WORD_LIGHT_INTERVAL_MS);
 
     return () => window.clearTimeout(timeoutId);
   }, [titleAnimation]);
+
+  function renderTitleWord(index) {
+    const word = titleWords[index];
+    const visibleCharacters = Math.max(
+      0,
+      Math.min(word.length, titleAnimation.characters - titleWordStartIndices[index]),
+    );
+    const litClass = titleAnimation.litWords > index ? ' landing-title-word--lit' : '';
+
+    return (
+      <span key={word} className={`landing-title-word${litClass}`}>
+        {word.slice(0, visibleCharacters)}
+      </span>
+    );
+  }
 
   function closeMobileMenu() {
     setMobileMenuOpen(false);
@@ -182,15 +202,18 @@ export default function LandingPage() {
               className="mt-4 min-h-[calc(2.1em+0.5rem)] text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl"
             >
               <span aria-hidden="true" className="block">
-                {fullTitle.slice(0, Math.min(titleAnimation.characters, titleFirstLine.length))}
-                {titleAnimation.characters <= titleFirstLine.length && (
+                {renderTitleWord(0)}
+                {titleAnimation.characters > titleWordStartIndices[0] + titleWords[0].length && ' '}
+                {renderTitleWord(1)}
+                {titleAnimation.characters > titleWordStartIndices[1] + titleWords[1].length && ' '}
+                {renderTitleWord(2)}
+                {titleAnimation.phase === 'typing' && titleAnimation.characters <= titleFirstLine.length && (
                   <span className="ml-1 inline-block h-[0.85em] w-0.5 translate-y-1 animate-pulse bg-amber-100 motion-reduce:animate-none" />
                 )}
               </span>
-              <span aria-hidden="true" className="mt-2 block font-serif italic text-amber-100">
-                {titleAnimation.characters > titleFirstLine.length &&
-                  titleLastLine.slice(0, titleAnimation.characters - titleFirstLine.length - 1)}
-                {titleAnimation.characters > titleFirstLine.length && (
+              <span aria-hidden="true" className="mt-2 block font-serif italic">
+                {renderTitleWord(3)}
+                {titleAnimation.phase === 'typing' && titleAnimation.characters > titleFirstLine.length && (
                   <span className="ml-1 inline-block h-[0.85em] w-0.5 translate-y-1 animate-pulse bg-amber-100 motion-reduce:animate-none" />
                 )}
               </span>

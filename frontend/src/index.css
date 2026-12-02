@@ -40,6 +40,17 @@
   to { opacity: 0; }
 }
 
+.landing-title-word {
+  color: #fff;
+  text-shadow: 0 0 0 transparent;
+  transition: color 400ms ease, text-shadow 400ms ease;
+}
+
+.landing-title-word--lit {
+  color: #fcd34d;
+  text-shadow: 0 0 14px rgb(252 211 77 / 55%);
+}
+
 .dashboard-loading-screen {
   position: fixed;
   z-index: 100;
@@ -240,10 +251,20 @@
   width: min(32rem, calc(100vw - 3rem));
   margin: 0;
   color: #cbd5e1;
+  font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(0.875rem, 3.5vw, 1.125rem);
+  font-style: italic;
   line-height: 1.5;
   letter-spacing: 0.02em;
   text-align: center;
+}
+
+.dashboard-loading-reference {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.82em;
+  font-style: normal;
+  letter-spacing: 0.06em;
 }
 
 @media (prefers-reduced-motion: reduce) {
